@@ -2,14 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tier } from './tier.entity';
-import { Ticket } from './ticket.entity';
 
 @Injectable()
 export class TicketsService {
   constructor(
     @InjectRepository(Tier) private readonly tierRepository: Repository<Tier>,
-    @InjectRepository(Ticket)
-    private readonly ticketRepository: Repository<Ticket>,
   ) {}
 
   async findAvailable() {
@@ -23,7 +20,7 @@ export class TicketsService {
                 OR (ticket.status = 'held' AND ticket.heldUntil < now())`,
       )
       .orderBy('tier.priceCents', 'DESC')
-      .orderBy('ticket.number', 'ASC')
+      .addOrderBy('ticket.number', 'ASC')
       .getMany();
 
     return tiers.map((tier) => ({

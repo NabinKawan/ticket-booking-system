@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Booking } from './bookings/booking.entity';
 import { Ticket } from './tickets/ticket.entity';
@@ -19,7 +17,7 @@ import { TicketsModule } from './tickets/tickets.module';
     }),
     TicketsModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}
