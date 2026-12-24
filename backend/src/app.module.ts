@@ -8,16 +8,16 @@ import { Tier } from './tickets/tier.entity';
 
 @Module({
   imports: [
-     TypeOrmModule.forRoot({
-    type: 'postgres',
-    url: process.env.DATABASE_URL ?? 'postgres://tickets:password@localhost:5433/tickets',
-    entities: [Tier, Ticket, Booking],
-    synchronize: true,
-  }), 
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      url:
+        process.env.DATABASE_URL ??
+        'postgres://tickets:password@localhost:5433/tickets',
+      entities: [Tier, Ticket, Booking],
+      synchronize: true,
+    }),
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {
-
-}
+export class AppModule {}
