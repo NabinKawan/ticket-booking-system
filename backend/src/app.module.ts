@@ -4,6 +4,7 @@ import { Booking } from './bookings/booking.entity';
 import { Ticket } from './tickets/ticket.entity';
 import { Tier } from './tickets/tier.entity';
 import { TicketsModule } from './tickets/tickets.module';
+import { BookingsModule } from './bookings/bookings.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { TicketsModule } from './tickets/tickets.module';
       synchronize: true,
     }),
     TicketsModule,
+    BookingsModule,
   ],
   controllers: [],
   providers: [],

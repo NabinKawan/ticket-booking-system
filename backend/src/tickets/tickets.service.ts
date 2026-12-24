@@ -16,14 +16,15 @@ export class TicketsService {
       .leftJoinAndSelect(
         'tier.tickets',
         'ticket',
-        `ticket.status = 'available'
-                OR (ticket.status = 'held' AND ticket.heldUntil < now())`,
+        `ticket.status = 'available' 
+         OR (ticket.status = 'held' AND ticket.heldUntil < now())`,
       )
       .orderBy('tier.priceCents', 'DESC')
       .addOrderBy('ticket.number', 'ASC')
       .getMany();
 
     return tiers.map((tier) => ({
+      tierId: tier.id,
       tier: tier.name,
       priceCents: tier.priceCents,
       availableCount: tier.tickets.length,
