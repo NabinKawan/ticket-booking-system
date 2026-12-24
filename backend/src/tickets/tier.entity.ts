@@ -1,5 +1,6 @@
 import { BaseEntity } from '@/common/base.entity';
-import { Column, Entity } from 'typeorm';
+import { Column, Entity, OneToMany } from 'typeorm';
+import { Ticket } from './ticket.entity';
 
 @Entity('tiers')
 export class Tier extends BaseEntity {
@@ -8,4 +9,7 @@ export class Tier extends BaseEntity {
 
   @Column()
   priceCents: number;
+
+  @OneToMany(() => Ticket, (ticket) => ticket.tier)
+  tickets: Ticket[];
 }

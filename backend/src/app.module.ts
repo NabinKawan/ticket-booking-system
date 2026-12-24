@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Booking } from './bookings/booking.entity';
 import { Ticket } from './tickets/ticket.entity';
 import { Tier } from './tickets/tier.entity';
+import { TicketsModule } from './tickets/tickets.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { Tier } from './tickets/tier.entity';
       entities: [Tier, Ticket, Booking],
       synchronize: true,
     }),
+    TicketsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

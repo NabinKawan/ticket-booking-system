@@ -15,7 +15,7 @@ export class Ticket extends BaseEntity {
   @Column()
   tierId: number;
 
-  @ManyToOne(() => Tier)
+  @ManyToOne(() => Tier, (tier) => tier.tickets)
   tier: Tier;
 
   @Column()
