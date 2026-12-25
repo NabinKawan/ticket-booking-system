@@ -103,9 +103,9 @@ To start again with all tickets free, run `docker compose down -v`. This deletes
 
 Example: one VIP ticket is left. Sita and Ram click Book at the same time.
 
-1. Both requests starts a transaction and create a Booking row.
-2. Sita's request finds the ticket first and locks it (`For UPDATE SKIP LOCKED`) ([bookings.service.ts, lines 151-152](backend/src/bookings/bookings.service.ts#L151-L152)).
-3. Ram's request skips the locked tickeT and looks for the next one. There is no other ticket, so it fails with 409 Conflict, and his booking is rolled back.
+1. Both requests start a transaction and create a Booking row.
+2. Sita's request finds the ticket first and locks it (`FOR UPDATE SKIP LOCKED`) ([bookings.service.ts, lines 151-152](backend/src/bookings/bookings.service.ts#L151-L152)).
+3. Ram's request skips the locked ticket and looks for the next one. There is no other ticket, so it fails with 409 Conflict, and his booking is rolled back.
 4. Sita's ticket is set as `held` for 5 minutes, and her booking succeeds. Now she needs to pay before the time ends.
 
 ### Other cases
@@ -135,7 +135,7 @@ All tests are in [bookings.spec.ts](backend/src/bookings/bookings.spec.ts). Thes
 ### All or nothing
 
 - **Example:** Sita wants 2 VIP and 1 GA, but only 1 VIP is left. Nothing is held, and she sees an error.
-- **Why:** a user who wants 2 VIP tickets may not want only 1. Also they should never pay a different total amount.
+- **Why:** a user who wants 2 VIP tickets may not want only 1. Also they should never pay a different total than they expected.
 - **Trade-off:** the user also doesn't get the other tiers that were available. They have to change the quantity and book again, and those tickets might be gone by then.
 
 ### Tickets are held for 5 minutes
@@ -148,7 +148,7 @@ All tests are in [bookings.spec.ts](backend/src/bookings/bookings.spec.ts). Thes
 
 - **Example:** when Sita opens the page or clicks Book, the request goes directly to Postgres. There is no Redis cache or queue in between.
 - **Why:** the Postgres lock already prevents double-booking, so Redis and a queue are not needed for that. The app is also easier to run.
-- **Trade-off:** with very many users, all requests reach one database and it gets slow. A Redis cache for the ticket list would help.
+- **Trade-off:** with very many users, all requests reach one database and it gets slow. A Redis cache for the ticket list would help (see [Scaling](#1-million-daily-users-50000-at-the-same-time)).
 
 ### Payment is fake
 
@@ -176,3 +176,12 @@ One broken part must not stop the app.
 - **Whole region stops:** keep a second region ready, with a copy of the database and the backend. All bookings go to one region at a time, so two regions can never sell the same ticket.
 - **Failed requests:** if a request fails during the switch, the user can click Book again. The same `Idempotency-Key` makes sure there is only one booking.
 - **Frontend:** it is only static files, so a CDN can serve it.
+
+### 1 million daily users, 50,000 at the same time
+
+Most users only look at the ticket list, so this is the part to make cheap.
+
+- **Ticket list:** keep it in a Redis cache for 1 to 2 seconds. Most requests then never reach Postgres.
+- **Old data is safe:** the cached list can be 1 to 2 seconds old, but a booking always checks Postgres. If the ticket is already taken, the user gets a 409 and sees the new list.
+- **More users:** add more backend instances behind the load balancer.
+- **Many users click Book at once:** for a very popular concert, put users in a queue (waiting room) before the ticket page, and let in only as many as Postgres can handle. Booking stays fast for the users who are in.
