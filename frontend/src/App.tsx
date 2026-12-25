@@ -8,7 +8,7 @@ import {
   type Tier,
 } from './api';
 import { Button } from './components/Button';
-import { formatPrice } from './utils';
+import { Checkout } from './components/Checkout';
 
 function App() {
   const [tiers, setTiers] = useState<Tier[]>([]);
@@ -54,6 +54,13 @@ function App() {
     }
   }
 
+  function reset() {
+    setBooking(undefined);
+    setQuantities({});
+    setIdempotencyKey(crypto.randomUUID());
+    loadTiers();
+  }
+
   return (
     <main className="max-w-auto p-10">
       <h1 className="mb-6 text-3xl font-bold">Concert tickets</h1>
@@ -64,30 +71,29 @@ function App() {
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {tiers.map((tier) => (
-          <TierCard
-            key={tier.tierId}
-            tier={tier}
-            quantity={quantities[tier.tierId] ?? 0}
-            onChange={(quantity) => changeBooking(tier.tierId, quantity)}
-          />
-        ))}
-      </div>
+      {booking ? (
+        <Checkout booking={booking} onChange={setBooking} onClose={reset} />
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-3">
+            {tiers.map((tier) => (
+              <TierCard
+                key={tier.tierId}
+                tier={tier}
+                quantity={quantities[tier.tierId] ?? 0}
+                onChange={(quantity) => changeBooking(tier.tierId, quantity)}
+              />
+            ))}
+          </div>
 
-      <Button
-        className="mt-6 px-6 py-3"
-        disabled={items.length === 0 || isBooking}
-        onClick={book}
-      >
-        {isBooking ? 'Booking...' : 'Book'}
-      </Button>
-
-      {booking && (
-        <p>
-          Booking {booking.id}: {booking.status}{' '}
-          {formatPrice(booking.totalCents)}
-        </p>
+          <Button
+            className="mt-6 px-6 py-3"
+            disabled={items.length === 0 || isBooking}
+            onClick={book}
+          >
+            {isBooking ? 'Booking...' : 'Book'}
+          </Button>
+        </>
       )}
     </main>
   );

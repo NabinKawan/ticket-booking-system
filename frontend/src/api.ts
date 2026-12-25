@@ -20,7 +20,7 @@ export interface Tier {
 
 export interface Booking {
   id: number;
-  status: 'pending' | 'confirmed' | 'failed' | 'expired';
+  status: BookingStatus;
   totalCents: number;
   tickets: Ticket[];
 }
@@ -30,10 +30,22 @@ export interface BookingItem {
   quantity: number;
 }
 
+export type BookingStatus = 'pending' | 'confirmed' | 'failed' | 'expired';
+export type TestCard = 'card_ok' | 'card_declined';
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, options);
   const data = await res.json();
-  if (!res.ok) throw new Error(String(data.message));
+  if (!res.ok) throw new ApiError(res.status, String(data.message));
   return data;
 }
 
@@ -47,4 +59,11 @@ export const createBookings = (items: BookingItem[], idempotencyKey: string) =>
       'Idempotency-Key': idempotencyKey,
     },
     body: JSON.stringify({ userId: 'demo-user', items }),
+  });
+
+export const payBooking = (bookingId: number, card: TestCard) =>
+  request<Booking>(`/bookings/${bookingId}/pay`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ card }),
   });
