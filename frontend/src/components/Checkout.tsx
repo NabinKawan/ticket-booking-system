@@ -28,7 +28,7 @@ export function Checkout({ booking, onChange, onClose }: CheckoutProps) {
   const [error, setError] = useState('');
 
   const isPending = booking.status === 'pending';
-  const heltUntil = booking.tickets[0]?.heldUntil;
+  const heldUntil = booking.tickets[0]?.heldUntil;
 
   useEffect(() => {
     if (!isPending) return;
@@ -76,10 +76,10 @@ export function Checkout({ booking, onChange, onClose }: CheckoutProps) {
         </p>
       )}
 
-      {isPending && heltUntil && (
+      {isPending && heldUntil && (
         <>
           <p>
-            Time left to pay: <Countdown until={heltUntil} />
+            Time left to pay: <Countdown until={heldUntil} />
           </p>
 
           <div className="flex gap-3">

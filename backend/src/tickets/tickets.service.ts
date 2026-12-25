@@ -10,7 +10,6 @@ export class TicketsService {
   ) {}
 
   async findAvailable() {
-    // Ticket is free if nobody has it or if its 5 min hold has ended
     const tiers = await this.tierRepository
       .createQueryBuilder('tier')
       .leftJoinAndSelect('tier.tickets', 'ticket', `ticket.status != 'booked'`)

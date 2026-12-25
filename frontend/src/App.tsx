@@ -62,7 +62,7 @@ function App() {
   }
 
   return (
-    <main className="max-w-auto p-10">
+    <main className="p-10">
       <h1 className="mb-6 text-3xl font-bold">Concert tickets</h1>
 
       {error && (
