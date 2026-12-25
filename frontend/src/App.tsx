@@ -67,6 +67,7 @@ function App() {
       <div className="grid gap-4 md:grid-cols-3">
         {tiers.map((tier) => (
           <TierCard
+            key={tier.tierId}
             tier={tier}
             quantity={quantities[tier.tierId] ?? 0}
             onChange={(quantity) => changeBooking(tier.tierId, quantity)}
