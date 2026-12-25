@@ -16,6 +16,7 @@ export function QuantityPicker({
   return (
     <div className="flex items-center gap-3">
       <Button
+        variant="secondary"
         aria-label={`Remove one ${label} ticket`}
         className="size-9"
         disabled={value === 0}

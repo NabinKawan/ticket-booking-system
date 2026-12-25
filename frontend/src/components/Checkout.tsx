@@ -83,6 +83,7 @@ export function Checkout({ booking, onChange, onClose }: CheckoutProps) {
               {isPaying ? 'Paying...' : 'Pay'}
             </Button>
             <Button
+              variant="secondary"
               className="px-6 py-3"
               disabled={isPaying}
               onClick={() => pay('card_declined')}
@@ -93,7 +94,12 @@ export function Checkout({ booking, onChange, onClose }: CheckoutProps) {
         </>
       )}
 
-      <Button className="px-6 py-3" disabled={isPaying} onClick={onClose}>
+      <Button
+        variant="secondary"
+        className="px-6 py-3"
+        disabled={isPaying}
+        onClick={onClose}
+      >
         Back to tickets
       </Button>
     </section>
