@@ -66,7 +66,7 @@ function App() {
       <h1 className="mb-6 text-3xl font-bold">Concert tickets</h1>
 
       {error && (
-        <p role="alert" className="rounded bg-red-100 p-2 text-red-800">
+        <p role="alert" className="mb-4 rounded bg-red-100 p-2 text-red-800">
           {error}
         </p>
       )}

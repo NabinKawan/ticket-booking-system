@@ -5,6 +5,10 @@ interface BaseTicket {
   number: number;
 }
 
+export interface TierTicket extends BaseTicket {
+  isHeld: boolean;
+}
+
 export interface Ticket extends BaseTicket {
   heldUntil: string | null;
   tier: { name: string };
@@ -15,7 +19,7 @@ export interface Tier {
   tier: string;
   priceCents: number;
   availableCount: number;
-  tickets: BaseTicket[];
+  tickets: TierTicket[];
 }
 
 export interface Booking {
