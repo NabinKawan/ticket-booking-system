@@ -5,15 +5,23 @@ import {
   ConflictException,
   NotFoundException,
   Injectable,
+  GoneException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
-import { Booking } from './booking.entity';
+import { Booking, BookingStatus } from './booking.entity';
 import { Ticket, TicketStatus } from '@/tickets/ticket.entity';
+import { TestCard } from '@/payments/test-cards';
+import { PaymentsService } from '@/payments/payments.service';
 
 const UNIQUE_VIOLATION = '23505'; // Postgres error code for unique violation
 
 @Injectable()
 export class BookingsService {
-  constructor(private readonly datasource: DataSource) {}
+  constructor(
+    private readonly datasource: DataSource,
+    private readonly paymentsService: PaymentsService,
+  ) {}
 
   async create(dto: CreateBookingDto, idempotencyKey: string) {
     try {
@@ -29,6 +37,60 @@ export class BookingsService {
 
       throw error;
     }
+  }
+
+  async pay(bookingId: number, card: TestCard) {
+    const status = await this.datasource.transaction(async (manager) => {
+      const booking = await manager.findOne(Booking, {
+        where: {
+          id: bookingId,
+        },
+        lock: { mode: 'pessimistic_write' }, // Prevents double pay
+      });
+
+      if (!booking) {
+        throw new NotFoundException(`Unknown booking: ${bookingId}`);
+      }
+      if (booking.status !== BookingStatus.PENDING) return booking.status;
+
+      const tickets = await manager
+        .createQueryBuilder(Ticket, 'ticket')
+        .where('ticket.bookingId = :bookingId', { bookingId })
+        .andWhere(`ticket.status = 'held' AND ticket.heldUntil > now()`)
+        .setLock('pessimistic_write') // Nobody can take it if hold ends during payment
+        .getMany();
+
+      if (tickets.length === 0) {
+        booking.status = BookingStatus.EXPIRED;
+      } else if (this.paymentsService.charge(card, booking.totalCents)) {
+        booking.status = BookingStatus.CONFIRMED;
+        await manager.update(
+          Ticket,
+          { bookingId },
+          { status: TicketStatus.BOOKED, heldUntil: null },
+        );
+      } else {
+        booking.status = BookingStatus.FAILED;
+        await manager.update(
+          Ticket,
+          { bookingId },
+          { status: TicketStatus.AVAILABLE, heldUntil: null, bookingId: null },
+        );
+      }
+
+      await manager.save(booking);
+
+      return booking.status;
+    });
+
+    if (status === BookingStatus.EXPIRED) {
+      throw new GoneException('Booking expired, please book again');
+    }
+    if (status === BookingStatus.FAILED) {
+      throw new HttpException('Payment failed', HttpStatus.PAYMENT_REQUIRED);
+    }
+
+    return this.findBooking({ id: bookingId });
   }
 
   private findBooking(where: { id: number } | { idempotencyKey: string }) {
