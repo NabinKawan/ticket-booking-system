@@ -17,7 +17,8 @@ export class BookingsService {
 
   async create(dto: CreateBookingDto, idempotencyKey: string) {
     try {
-      return await this.hold(dto, idempotencyKey);
+      const id = await this.hold(dto, idempotencyKey);
+      return this.findBooking({ id });
     } catch (error) {
       if (
         error instanceof QueryFailedError &&
@@ -30,7 +31,7 @@ export class BookingsService {
     }
   }
 
-  async findBooking(where: { id: number } | { idempotencyKey: string }) {
+  private findBooking(where: { id: number } | { idempotencyKey: string }) {
     return this.datasource.manager.findOneOrFail(Booking, {
       where,
       relations: { tickets: { tier: true } },
@@ -64,11 +65,7 @@ export class BookingsService {
         await this.holdTickets(manager, tier, quantity, id);
       }
 
-      return manager.findOneOrFail(Booking, {
-        where: { id },
-        relations: { tickets: { tier: true } },
-        order: { tickets: { number: 'ASC' } },
-      });
+      return id;
     });
   }
 
