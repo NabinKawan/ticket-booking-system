@@ -161,3 +161,18 @@ All tests are in [bookings.spec.ts](backend/src/bookings/bookings.spec.ts). Thes
 - **Example:** Sita reloads during checkout. The browser warns her first, but if she continues, the checkout is lost.
 - **Why:** it is simple, with no new page or navigation to build.
 - **Trade-off:** after a reload, the user loses the checkout and has to book again.
+
+## Scaling
+
+This section is a discussion only. It is not built, and I didn't run a load test.
+
+### 99.99% availability
+
+One broken part must not stop the app.
+
+- **Backend:** run multiple instances in different availability zones, with a load balancer in front. The backend keeps no data in memory, so any instance can answer any request.
+- **Database:** keep a replica in another availability zone, with synchronous replication so no booking is lost. If the main database stops, automatic failover switches to the replica.
+- **Backups:** a replica also copies mistakes, like deleted bookings. So keep daily backups, and the change log to restore everything after the last backup.
+- **Whole region stops:** keep a second region ready, with a copy of the database and the backend. All bookings go to one region at a time, so two regions can never sell the same ticket.
+- **Failed requests:** if a request fails during the switch, the user can click Book again. The same `Idempotency-Key` makes sure there is only one booking.
+- **Frontend:** it is only static files, so a CDN can serve it.
