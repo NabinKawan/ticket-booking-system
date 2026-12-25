@@ -5,6 +5,7 @@ import { getTiers, type Tier } from './api';
 function App() {
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [error, setError] = useState('');
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
 
   useEffect(() => {
     getTiers()
@@ -28,7 +29,13 @@ function App() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {tiers.map((tier) => (
-          <TierCard tier={tier} />
+          <TierCard
+            tier={tier}
+            quantity={quantities[tier.tierId] ?? 0}
+            onChange={(quantity) =>
+              setQuantities({ ...quantities, [tier.tierId]: quantity })
+            }
+          />
         ))}
       </div>
     </main>
