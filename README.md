@@ -58,6 +58,25 @@ npm install
 npm test
 ```
 
+### Sample data
+
+The app creates these tickets on the first start:
+
+| Tier                   | Price | Tickets |
+| ---------------------- | ----- | ------- |
+| VIP                    | $100  | 10      |
+| Front Row              | $50   | 20      |
+| GA (General Admission) | $10   | 50      |
+
+Payment is fake. There are two test cards:
+
+| Button on the page     | Card            | Result                                   |
+| ---------------------- | --------------- | ---------------------------------------- |
+| Pay                    | `card_ok`       | Payment succeeds, the tickets are booked |
+| Pay with declined card | `card_declined` | Payment fails, the tickets are free again |
+
+To start again with all tickets free, run `docker compose down -v`. This deletes the database.
+
 ## System design
 
 ### Architecture
