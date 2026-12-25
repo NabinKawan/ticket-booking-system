@@ -1,3 +1,5 @@
+import { Button } from './Button';
+
 interface QuantityPickerProps {
   label: string;
   value: number;
@@ -13,27 +15,25 @@ export function QuantityPicker({
 }: QuantityPickerProps) {
   return (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
+      <Button
         aria-label={`Remove one ${label} ticket`}
-        className="size-9 rounded-full bg-gray-200 disabled:opacity-40"
+        className="size-9"
         disabled={value === 0}
         onClick={() => onChange(value - 1)}
       >
         -
-      </button>
+      </Button>
 
       <span className="w-6 text-center font-bold">{value}</span>
 
-      <button
-        type="button"
+      <Button
         aria-label={`Add one ${label} ticket`}
-        className="size-9 rounded-full bg-gray-200 disabled:opacity-40"
+        className="size-9"
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
         +
-      </button>
+      </Button>
     </div>
   );
 }
