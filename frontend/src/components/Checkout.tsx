@@ -8,7 +8,7 @@ import {
 import { formatPrice } from '@/utils';
 import { Countdown } from './Countdown';
 import { Button } from './Button';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const MESSAGES: Record<BookingStatus, string> = {
   pending: 'Your tickets are reserved. Please complete your payment.',
@@ -29,6 +29,14 @@ export function Checkout({ booking, onChange, onClose }: CheckoutProps) {
 
   const isPending = booking.status === 'pending';
   const heltUntil = booking.tickets[0]?.heldUntil;
+
+  useEffect(() => {
+    if (!isPending) return;
+
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isPending]);
 
   async function pay(card: TestCard) {
     setError('');
