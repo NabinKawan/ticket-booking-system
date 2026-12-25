@@ -9,6 +9,27 @@ services:
       - "5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tickets"]
+      interval: 2s
+      retries: 15
+  
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://tickets:password@db:5432/tickets
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+      
 volumes:
   db-data:
