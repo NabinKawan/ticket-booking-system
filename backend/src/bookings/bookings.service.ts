@@ -1,19 +1,44 @@
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, QueryFailedError } from 'typeorm';
 import { CreateBookingDto } from './create-booking.dto';
 import { Tier } from '@/tickets/tier.entity';
 import {
   ConflictException,
   NotFoundException,
-} from '@nestjs/common/exceptions/index.js';
+  Injectable,
+} from '@nestjs/common';
 import { Booking } from './booking.entity';
 import { Ticket, TicketStatus } from '@/tickets/ticket.entity';
-import { Injectable } from '@nestjs/common';
+
+const UNIQUE_VIOLATION = '23505'; // Postgres error code for unique violation
 
 @Injectable()
 export class BookingsService {
   constructor(private readonly datasource: DataSource) {}
 
-  async create({ userId, items }: CreateBookingDto, idempotencyKey: string) {
+  async create(dto: CreateBookingDto, idempotencyKey: string) {
+    try {
+      return await this.hold(dto, idempotencyKey);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.driverError.code === UNIQUE_VIOLATION
+      ) {
+        return this.findBooking({ idempotencyKey });
+      }
+
+      throw error;
+    }
+  }
+
+  async findBooking(where: { id: number } | { idempotencyKey: string }) {
+    return this.datasource.manager.findOneOrFail(Booking, {
+      where,
+      relations: { tickets: { tier: true } },
+      order: { tickets: { id: 'ASC' } },
+    });
+  }
+
+  private hold({ userId, items }: CreateBookingDto, idempotencyKey: string) {
     return this.datasource.transaction(async (manager) => {
       const tiers = await manager.findBy(Tier, {
         id: In(items.map(({ tierId }) => tierId)),
@@ -62,7 +87,7 @@ export class BookingsService {
         `(ticket.status = 'available' 
           OR (ticket.status = 'held' AND ticket.heldUntil < now()))`,
       )
-      .orderBy('ticket.number')
+      .orderBy('ticket.id')
       .limit(quantity)
       .setLock('pessimistic_write')
       .setOnLocked('skip_locked')

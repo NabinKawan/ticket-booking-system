@@ -19,7 +19,5 @@ import { BookingsModule } from './bookings/bookings.module';
     TicketsModule,
     BookingsModule,
   ],
-  controllers: [],
-  providers: [],
 })
 export class AppModule {}
