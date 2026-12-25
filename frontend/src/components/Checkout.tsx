@@ -13,7 +13,7 @@ import { useState } from 'react';
 const MESSAGES: Record<BookingStatus, string> = {
   pending: 'Your tickets are reserved. Please complete your payment.',
   confirmed: 'Payment successful! Your tickets are booked.',
-  failed: 'Paymend failed! Your ticket reservation has been released',
+  failed: 'Payment failed! Your ticket reservation has been released',
   expired: 'Your reservation has expired. Please book again',
 };
 

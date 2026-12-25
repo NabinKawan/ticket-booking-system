@@ -23,7 +23,7 @@ function App() {
       .then(setTiers)
       .catch(() =>
         setError(
-          'Could not load tickets at the momenet. Please try again in a moment.',
+          'Could not load tickets at the moment. Please try again in a moment.',
         ),
       );
 
