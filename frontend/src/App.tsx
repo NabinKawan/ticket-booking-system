@@ -1,13 +1,24 @@
 import { useEffect, useState } from 'react';
 import { TierCard } from './components/TierCard';
-import { getTiers, type Tier } from './api';
+import {
+  createBookings,
+  getTiers,
+  type Booking,
+  type BookingItem,
+  type Tier,
+} from './api';
+import { Button } from './components/Button';
+import { formatPrice } from './utils';
 
 function App() {
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [error, setError] = useState('');
   const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [booking, setBooking] = useState<Booking>();
+  const [isBooking, setIsBooking] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(crypto.randomUUID());
 
-  useEffect(() => {
+  const loadTiers = () =>
     getTiers()
       .then(setTiers)
       .catch(() =>
@@ -15,7 +26,33 @@ function App() {
           'Could not load tickets at the momenet. Please try again in a moment.',
         ),
       );
+
+  const items: BookingItem[] = tiers
+    .map(({ tierId }) => ({ tierId, quantity: quantities[tierId] }))
+    .filter(({ quantity }) => quantity > 0);
+
+  useEffect(() => {
+    loadTiers();
   }, []);
+
+  function changeBooking(tierId: number, quantity: number) {
+    setQuantities({ ...quantities, [tierId]: quantity });
+    setIdempotencyKey(crypto.randomUUID());
+  }
+
+  async function book() {
+    setError('');
+    setIsBooking(true);
+
+    try {
+      setBooking(await createBookings(items, idempotencyKey));
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setIsBooking(false);
+      loadTiers();
+    }
+  }
 
   return (
     <main className="max-w-auto p-10">
@@ -32,12 +69,25 @@ function App() {
           <TierCard
             tier={tier}
             quantity={quantities[tier.tierId] ?? 0}
-            onChange={(quantity) =>
-              setQuantities({ ...quantities, [tier.tierId]: quantity })
-            }
+            onChange={(quantity) => changeBooking(tier.tierId, quantity)}
           />
         ))}
       </div>
+
+      <Button
+        className="mt-6 px-6 py-3"
+        disabled={items.length === 0 || isBooking}
+        onClick={book}
+      >
+        {isBooking ? 'Booking...' : 'Book'}
+      </Button>
+
+      {booking && (
+        <p>
+          Booking {booking.id}: {booking.status}{' '}
+          {formatPrice(booking.totalCents)}
+        </p>
+      )}
     </main>
   );
 }
