@@ -81,11 +81,12 @@ npm test
 | `POST /bookings/:id/pay` | Pays with `card_ok` or `card_declined`                          | 400, 402 payment failed, 404, 410 hold expired |
 
 ## How double booking is prevented
+
 Example: one VIP ticket is left. Sita and Ram click Book at the same time.
 
-1. Both request starts a transaction and create a Booking row.
-2. Sita's request finds the ticket first and locks it (**For UPDATE SKIP LOCKED**) ([bookings.service.ts, lines 151-152](backend/src/bookings/bookings.service.ts#L151-L152)).
-3. Ram's request skips the locked ticked and looks for next one. There is no other ticket, so it fails with 409 Conflict, and booking is rolled back.
+1. Both requests starts a transaction and create a Booking row.
+2. Sita's request finds the ticket first and locks it (`For UPDATE SKIP LOCKED`) ([bookings.service.ts, lines 151-152](backend/src/bookings/bookings.service.ts#L151-L152)).
+3. Ram's request skips the locked tickeT and looks for the next one. There is no other ticket, so it fails with 409 Conflict, and his booking is rolled back.
 4. Sita's ticket is set as `held` for 5 minutes, and her booking succeeds. Now she needs to pay before the time ends.
 
 ### Other cases
@@ -104,3 +105,40 @@ All tests are in [bookings.spec.ts](backend/src/bookings/bookings.spec.ts). Thes
 - [Many clicks on Pay charge only once](backend/src/bookings/bookings.spec.ts#L115-L123)
 - [Tickets are free again when the hold expires](backend/src/bookings/bookings.spec.ts#L134-L144)
 
+## Decisions and trade-offs
+
+### The server picks the tickets
+
+- **Example:** Sita asks for 1 VIP ticket and gets #1. Ram asks at the same time and gets #2.
+- **Why:** the server gives the next available ticket, so two users don't fight for the same one.
+- **Trade-off:** users can't choose an exact ticket. They choose only the tier and the quantity.
+
+### All or nothing
+
+- **Example:** Sita wants 2 VIP and 1 GA, but only 1 VIP is left. Nothing is held, and she sees an error.
+- **Why:** a user who wants 2 VIP tickets may not want only 1. Also they should never pay a different total amount.
+- **Trade-off:** the user also doesn't get the other tiers that were available. They have to change the quantity and book again, and those tickets might be gone by then.
+
+### Tickets are held for 5 minutes
+
+- **Example:** Sita books 10 VIP tickets and then closes the page. Nobody else can book them until the 5 minutes end.
+- **Why:** the user has time to pay, and nobody can take their tickets while they do it.
+- **Trade-off:** if the user doesn't pay, other users can't book those tickets until the 5 minutes end.
+
+### Postgres handles everything
+
+- **Example:** when Sita opens the page or clicks Book, the request goes directly to Postgres. There is no Redis cache or queue in between.
+- **Why:** the Postgres lock already prevents double-booking, so Redis and a queue are not needed for that. The app is also easier to run.
+- **Trade-off:** with very many users, all requests reach one database and it gets slow. A Redis cache for the ticket list would help.
+
+### Payment is fake
+
+- **Example:** Sita clicks Pay and gets the answer immediately, because the server decides it from the test card.
+- **Why:** the assignment asks to only simulate payment, and success and failure are easy to test.
+- **Trade-off:** a real payment takes a few seconds and sends the result later with a webhook. The code that sets success or failure would move there, so the booking is not locked while waiting.
+
+### Checkout is on the same page
+
+- **Example:** Sita reloads during checkout. The browser warns her first, but if she continues, the checkout is lost.
+- **Why:** it is simple, with no new page or navigation to build.
+- **Trade-off:** after a reload, the user loses the checkout and has to book again.
