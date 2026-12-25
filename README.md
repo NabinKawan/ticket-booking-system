@@ -185,3 +185,12 @@ Most users only look at the ticket list, so this is the part to make cheap.
 - **Old data is safe:** the cached list can be 1 to 2 seconds old, but a booking always checks Postgres. If the ticket is already taken, the user gets a 409 and sees the new list.
 - **More users:** add more backend instances behind the load balancer.
 - **Many users click Book at once:** for a very popular concert, put users in a queue (waiting room) before the ticket page, and let in only as many as Postgres can handle. Booking stays fast for the users who are in.
+
+### Booking p95 under 500 ms
+
+- **No waiting for payment:** booking only holds the tickets. Payment is a separate request.
+- **No waiting for other users:** `SKIP LOCKED` skips a locked ticket and takes the next one (see [How double booking is prevented](#how-double-booking-is-prevented)).
+- **Backend close to the database:** one booking makes several database queries, so both run in the same region.
+- **Index:** with many tickets, add an index on `tierId` and `status`, so Postgres finds free tickets fast.
+- **Users far away:** only booking and payment requests are proxied to the main region. Other requests are still served from a nearby region, so only booking is a little slower.
+- **Load test:** we should also test from different regions, so we know booking is under 500 ms for everyone.
